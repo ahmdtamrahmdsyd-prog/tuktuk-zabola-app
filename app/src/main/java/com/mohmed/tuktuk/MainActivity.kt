@@ -139,17 +139,34 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
-        // The game is served live from the site, exactly like the browser version,
-        // so every open gets the newest build. The copy packed inside the APK is
-        // unpacked in the background and used only if the live page cannot load.
-        web.loadUrl(REMOTE)
+        // Local first: the copy packed inside the APK opens instantly and works
+        // without internet. A background check then pulls any newer build from
+        // the site and reloads, so an update shows up on the next open.
         io.execute {
-            try {
+            val ready = try {
                 if (prefs.getInt("assets", 0) != ASSET_VERSION || !File(www, "index.html").isFile) {
                     extractBundled()
                 }
+                true
             } catch (t: Throwable) {
-                Log.w("KORNISH", "bundled copy unavailable: " + t.message)
+                Log.w("KORNISH", "bundled copy failed: " + t.message)
+                false
+            }
+            if (!ready) {
+                main.post { web.loadUrl(REMOTE) }
+                return@execute
+            }
+            val srv = LocalServer(www)
+            server = srv
+            val port = try { srv.start() } catch (t: Throwable) { -1 }
+            if (port <= 0) {
+                main.post { web.loadUrl(REMOTE) }
+                return@execute
+            }
+            main.post {
+                Log.i("KORNISH", "opening bundled copy on port $port")
+                web.loadUrl("http://127.0.0.1:$port/index.html")
+                main.postDelayed({ scheduleUpdate() }, 5000)
             }
         }
     }
@@ -185,7 +202,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         hideSystemBars()
-        // live mode: the WebView itself reloads the newest build from the site
+        if (System.currentTimeMillis() - lastCheck > 5 * 60 * 1000L) scheduleUpdate()
     }
 
     override fun onDestroy() {
