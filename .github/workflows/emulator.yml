@@ -44,6 +44,11 @@ jobs:
             adb exec-out screencap -p > shot-3-play2.png
             adb shell am force-stop com.mohmed.tuktuk
             sleep 3
+            adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez garage true
+            sleep 30
+            adb exec-out screencap -p > shot-4-garage.png
+            adb shell am force-stop com.mohmed.tuktuk
+            sleep 3
             adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez autoplay true
             sleep 60
             adb exec-out screencap -p > shot-5-reopen.png
@@ -59,6 +64,7 @@ jobs:
             shot-1-menu.png
             shot-2-play.png
             shot-3-play2.png
+            shot-4-garage.png
             shot-5-reopen.png
             shot-6-reopen-play.png
             webview-version.txt

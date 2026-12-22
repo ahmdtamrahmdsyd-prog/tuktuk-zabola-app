@@ -121,6 +121,9 @@ class MainActivity : Activity() {
                 if (intent?.getBooleanExtra("autoplay", false) == true) {
                     view?.evaluateJavascript(AUTOPLAY_JS, null)
                 }
+                if (intent?.getBooleanExtra("garage", false) == true) {
+                    view?.evaluateJavascript(GARAGE_JS, null)
+                }
             }
 
             override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
@@ -649,6 +652,13 @@ class MainActivity : Activity() {
             "if(step===13||step===26){var l=q('[data-key=\"left\"]');if(l){tap(l,'pointerdown');setTimeout(function(){tap(l,'pointerup')},900);console.log('KORNISH-STEP:steer')}}" +
             "if(step>=11){var sp=q('#speed')||q('#velocity');var ds=q('#distance');console.log('KORNISH-SPEED:'+(sp?(sp.textContent||''):'na')+' DIST:'+(ds?(ds.textContent||''):'na'))}" +
             "if(step>=40){clearInterval(t);console.log('KORNISH-STEP:done')}},1000)})();"
+        const val GARAGE_JS = "(function(){var step=0;function q(s){return document.querySelector(s)}" +
+            "function byText(t){var bs=document.querySelectorAll('button,a,[role=button]');for(var i=0;i<bs.length;i++){if(((bs[i].innerText||'')+'').indexOf(t)>=0)return bs[i]}return null}" +
+            "var t=setInterval(function(){step++;" +
+            "if(step===2){var b=q('#start')||byText('العب');if(b){b.click();console.log('KORNISH-G:start')}}" +
+            "if(step===5){var g=byText('الجراج')||q('#garage');if(g){g.click();console.log('KORNISH-G:garage')}else{console.log('KORNISH-G:nogarage')}}" +
+            "if(step===9){var im=document.querySelectorAll('img');var ok=0,bad=0;for(var i=0;i<im.length;i++){if(im[i].naturalWidth>0)ok++;else bad++}" +
+            "console.log('KORNISH-G:imgs ok='+ok+' broken='+bad);clearInterval(t);console.log('KORNISH-G:done')}},1000)})();"
         const val MIN_MODERN_WEBVIEW = 85
         const val POLYFILL_MARK = "__KORNISH_POLYFILL__"
         var POLYFILL_JS: String = ""
