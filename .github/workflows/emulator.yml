@@ -36,7 +36,7 @@ jobs:
             adb shell wm size >> webview-version.txt 2>&1
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb logcat -c
-            adb shell am start -n com.mohmed.kornish/.MainActivity
+            adb shell am start -n com.mohmed.tuktuk/.MainActivity
             sleep 55
             adb exec-out screencap -p > shot-1-menu.png
             adb shell input tap 1080 371
@@ -50,9 +50,9 @@ jobs:
             adb exec-out screencap -p > shot-4-play.png
             sleep 20
             adb exec-out screencap -p > shot-4b-play.png
-            adb shell am force-stop com.mohmed.kornish
+            adb shell am force-stop com.mohmed.tuktuk
             sleep 3
-            adb shell am start -n com.mohmed.kornish/.MainActivity
+            adb shell am start -n com.mohmed.tuktuk/.MainActivity
             sleep 50
             adb exec-out screencap -p > shot-5-reopen.png
             adb shell input tap 990 365

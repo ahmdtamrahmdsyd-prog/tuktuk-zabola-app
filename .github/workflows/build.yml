@@ -25,17 +25,17 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk KORNISH-ALEX.apk
+        run: cp app/build/outputs/apk/release/app-release.apk TUKTUK-ZABOLA.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KORNISH-ALEX-apk
-          path: KORNISH-ALEX.apk
+          name: TUKTUK-ZABOLA.apk
+          path: TUKTUK-ZABOLA.apk
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="v1.${{ github.run_number }}"
-          gh release create "$tag" KORNISH-ALEX.apk --title "كورنيش إسكندرية $tag" --notes "APK مبني تلقائيا من الريبو" || gh release upload "$tag" KORNISH-ALEX.apk --clobber
+          gh release create "$tag" TUKTUK-ZABOLA.apk --title "كورنيش إسكندرية $tag" --notes "APK مبني تلقائيا من الريبو" || gh release upload "$tag" TUKTUK-ZABOLA.apk --clobber
