@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        POLYFILL_JS = polyfillSource()
+        Log.i("KORNISH", "polyfill bytes=" + POLYFILL_JS.length)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
         www = File(filesDir, "www")
@@ -393,6 +395,15 @@ class MainActivity : Activity() {
      * patched once, in place, so the polyfill also covers files pulled from the
      * server later on.
      */
+    private fun polyfillSource(): String {
+        return try {
+            assets.open("polyfill.js").bufferedReader().use { it.readText() }
+        } catch (t: Throwable) {
+            Log.w("KORNISH", "polyfill asset missing: " + t.message)
+            ""
+        }
+    }
+
     private fun patchIndex(file: File) {
         try {
             val text = file.readText(Charsets.UTF_8)
@@ -584,16 +595,7 @@ class MainActivity : Activity() {
             "if(el){el.click();clearInterval(t);console.log('KORNISH-AUTOPLAY:clicked')}else if(tries>20){clearInterval(t);console.log('KORNISH-AUTOPLAY:notfound')}},1000)})();"
         const val MIN_MODERN_WEBVIEW = 85
         const val POLYFILL_MARK = "__KORNISH_POLYFILL__"
-        val POLYFILL_JS = "/*__KORNISH_POLYFILL__*/" + "(function(){function d(o,k,v){try{Object.defineProperty(o,k,{value:v,writable:true,configurable:true})}catch(e){o[k]=v}}" +
-            "if(!Array.prototype.at)d(Array.prototype,'at',function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return(n<0||n>=this.length)?undefined:this[n]});" +
-            "if(!String.prototype.at)d(String.prototype,'at',function(n){n=Math.trunc(n)||0;if(n<0)n+=this.length;return(n<0||n>=this.length)?undefined:this[n]});" +
-            "if(!Object.hasOwn)d(Object,'hasOwn',function(o,k){return Object.prototype.hasOwnProperty.call(o,k)});" +
-            "if(!String.prototype.replaceAll)d(String.prototype,'replaceAll',function(a,b){return this.split(a).join(b)});" +
-            "if(!Array.prototype.findLast)d(Array.prototype,'findLast',function(f){for(var i=this.length-1;i>=0;i--){if(f(this[i],i,this))return this[i]}});" +
-            "if(!Array.prototype.findLastIndex)d(Array.prototype,'findLastIndex',function(f){for(var i=this.length-1;i>=0;i--){if(f(this[i],i,this))return i}return -1});" +
-            "if(!Object.fromEntries)d(Object,'fromEntries',function(e){var o={};for(var i=0;i<e.length;i++){o[e[i][0]]=e[i][1]}return o});" +
-            "if(!Promise.allSettled)d(Promise,'allSettled',function(ps){return Promise.all(ps.map(function(p){return Promise.resolve(p).then(function(v){return{status:'fulfilled',value:v}},function(e){return{status:'rejected',reason:e}})}))});" +
-            "if(typeof globalThis==='undefined'){try{window.globalThis=window}catch(e){}}})();"
+        var POLYFILL_JS: String = ""
         const val UA = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
     }
 }
