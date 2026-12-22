@@ -38,4 +38,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="v1.${{ github.run_number }}"
-          gh release create "$tag" TUKTUK-ZABOLA.apk --title "كورنيش إسكندرية $tag" --notes "APK مبني تلقائيا من الريبو" || gh release upload "$tag" TUKTUK-ZABOLA.apk --clobber
+          gh release create "$tag" TUKTUK-ZABOLA.apk --title "توك توك زعبوله $tag" --notes "APK مبني تلقائيا من الريبو" || gh release upload "$tag" TUKTUK-ZABOLA.apk --clobber
