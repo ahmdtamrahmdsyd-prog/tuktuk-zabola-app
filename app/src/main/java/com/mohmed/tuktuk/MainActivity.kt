@@ -589,12 +589,18 @@ class MainActivity : Activity() {
             "window.addEventListener('error',function(e){console.log('KORNISH-ERR:'+e.message+' @'+(e.filename||'')+':'+e.lineno+':'+e.colno+' STACK:'+((e.error&&e.error.stack)||'').slice(0,700))});" +
             "window.addEventListener('unhandledrejection',function(e){var r=e.reason;console.log('KORNISH-REJ:'+(r&&(r.stack||r.message||r)))});" +
             "}catch(err){console.log('KORNISH-DIAGFAIL:'+err)}})();"
-        const val AUTOPLAY_JS = "(function(){var step=0;function byId(id){return document.getElementById(id)}" +
+        const val AUTOPLAY_JS = "(function(){" +
+            "try{var E=Element.prototype;E.setPointerCapture=function(){};E.releasePointerCapture=function(){};E.hasPointerCapture=function(){return false};console.log('KORNISH-CAP:patched')}catch(e){console.log('KORNISH-CAPFAIL:'+e)}" +
+            "function q(s){return document.querySelector(s)}" +
+            "function tap(el,type){try{var e=new PointerEvent(type,{pointerId:7,bubbles:true,cancelable:true,isPrimary:true,pointerType:'touch'});el.dispatchEvent(e);return 1}catch(x){console.log('KORNISH-TAPFAIL:'+x);return 0}}" +
             "function byText(t){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].innerText||'').indexOf(t)>=0)return bs[i]}return null}" +
+            "var step=0,held=0;" +
             "var t=setInterval(function(){step++;" +
-            "if(step===2){var b=byId('start')||byText('العب');if(b)b.click();console.log('KORNISH-STEP:start')}" +
-            "if(step===7){var c=byText('كريزي')||byId('go');if(c)c.click();console.log('KORNISH-STEP:trip')}" +
-            "if(step>10&&step<40){var g=byId('pedal')||byText('بنزين');if(g)g.click()}" +
+            "if(step===2){var b=q('#start')||byText('العب');if(b){b.click();console.log('KORNISH-STEP:start')}}" +
+            "if(step===7){var c=byText('كريزي')||q('#go');if(c){c.click();console.log('KORNISH-STEP:trip')}}" +
+            "if(step>=9){var u=q('[data-key=\"up\"]');if(u){tap(u,'pointerdown');if(!held){held=1;console.log('KORNISH-STEP:throttle')}}else{console.log('KORNISH-NOUP')}}" +
+            "if(step===13||step===26){var l=q('[data-key=\"left\"]');if(l){tap(l,'pointerdown');setTimeout(function(){tap(l,'pointerup')},900);console.log('KORNISH-STEP:steer')}}" +
+            "if(step>=11){var sp=q('#speed')||q('#velocity');var ds=q('#distance');console.log('KORNISH-SPEED:'+(sp?(sp.textContent||''):'na')+' DIST:'+(ds?(ds.textContent||''):'na'))}" +
             "if(step>=40){clearInterval(t);console.log('KORNISH-STEP:done')}},1000)})();"
         const val MIN_MODERN_WEBVIEW = 85
         const val POLYFILL_MARK = "__KORNISH_POLYFILL__"

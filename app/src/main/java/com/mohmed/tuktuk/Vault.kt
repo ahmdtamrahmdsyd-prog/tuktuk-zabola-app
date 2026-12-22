@@ -29,8 +29,8 @@ internal object Vault {
         return digest.digest()
     }
 
-    private const val SHARD_A = "4dZehic90zQ="
-    private const val SHARD_B = "3rh8hWvdcqg="
-    private const val SHARD_C = "RO6OL79d610="
-    private const val SHARD_D = "FPxTgk4SvN4="
+    private const val SHARD_A = "YHXvccRURTk="
+    private const val SHARD_B = "LTe7mcQh9Xg="
+    private const val SHARD_C = "M4/AXgTw5pU="
+    private const val SHARD_D = "52xMhtopW60="
 }
