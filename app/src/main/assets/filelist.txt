@@ -1,0 +1,7 @@
+app.js
+collection.css
+cover.webp
+game.css
+index.html
+menu-art.webp
+polyfills.js

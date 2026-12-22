@@ -1,0 +1,78 @@
+name: emulator-test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1280x720
+          script: |
+            adb shell dumpsys webviewupdate | grep -E "Current WebView package" > webview-version.txt || true
+            adb shell wm size >> webview-version.txt 2>&1
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell am start -n com.mohmed.kornish/.MainActivity
+            sleep 55
+            adb exec-out screencap -p > shot-1-menu.png
+            adb shell input tap 1080 371
+            sleep 6
+            adb exec-out screencap -p > shot-2-after-dialog.png
+            adb shell input tap 990 365
+            sleep 40
+            adb exec-out screencap -p > shot-3-story.png
+            adb shell input tap 640 106
+            sleep 50
+            adb exec-out screencap -p > shot-4-play.png
+            sleep 20
+            adb exec-out screencap -p > shot-4b-play.png
+            adb shell am force-stop com.mohmed.kornish
+            sleep 3
+            adb shell am start -n com.mohmed.kornish/.MainActivity
+            sleep 50
+            adb exec-out screencap -p > shot-5-reopen.png
+            adb shell input tap 990 365
+            sleep 40
+            adb shell input tap 640 106
+            sleep 50
+            adb exec-out screencap -p > shot-6-reopen-play.png
+            adb logcat -d > full-logcat.txt
+            grep -E "KORNISH|chromium|WebView" full-logcat.txt | tail -400 > logcat.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: |
+            shot-1-menu.png
+            shot-2-after-dialog.png
+            shot-3-story.png
+            shot-4-play.png
+            shot-4b-play.png
+            shot-5-reopen.png
+            shot-6-reopen-play.png
+            webview-version.txt
+            logcat.txt
