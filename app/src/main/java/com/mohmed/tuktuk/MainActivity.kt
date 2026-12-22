@@ -108,6 +108,9 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.i("KORNISH", "page finished: $url")
                 hideSystemBars()
+                if (intent?.getBooleanExtra("autoplay", false) == true) {
+                    view?.evaluateJavascript(AUTOPLAY_JS, null)
+                }
             }
 
             override fun onReceivedError(view: WebView?, request: android.webkit.WebResourceRequest?, error: android.webkit.WebResourceError?) {
@@ -526,6 +529,10 @@ class MainActivity : Activity() {
             "window.addEventListener('error',function(e){console.log('KORNISH-ERR:'+e.message+' @'+(e.filename||'')+':'+e.lineno+':'+e.colno+' STACK:'+((e.error&&e.error.stack)||'').slice(0,700))});" +
             "window.addEventListener('unhandledrejection',function(e){var r=e.reason;console.log('KORNISH-REJ:'+(r&&(r.stack||r.message||r)))});" +
             "}catch(err){console.log('KORNISH-DIAGFAIL:'+err)}})();"
+        const val AUTOPLAY_JS = "(function(){var tries=0;var t=setInterval(function(){" +
+            "tries++;var el=document.querySelector('#start')||document.querySelector('button.primary');" +
+            "if(!el){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].innerText||'').indexOf('العب')>=0){el=bs[i];break}}}" +
+            "if(el){el.click();clearInterval(t);console.log('KORNISH-AUTOPLAY:clicked')}else if(tries>20){clearInterval(t);console.log('KORNISH-AUTOPLAY:notfound')}},1000)})();"
         const val MIN_MODERN_WEBVIEW = 85
         const val POLYFILL_MARK = "__KORNISH_POLYFILL__"
         val POLYFILL_JS = "/*__KORNISH_POLYFILL__*/" + "(function(){function d(o,k,v){try{Object.defineProperty(o,k,{value:v,writable:true,configurable:true})}catch(e){o[k]=v}}" +
