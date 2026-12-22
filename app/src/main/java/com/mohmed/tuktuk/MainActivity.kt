@@ -107,6 +107,11 @@ class MainActivity : Activity() {
                 }
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                view?.evaluateJavascript(POLYFILL_JS, null)
+                super.onPageStarted(view, url, favicon)
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.i("KORNISH", "page finished: $url")
                 hideSystemBars()
@@ -392,8 +397,15 @@ class MainActivity : Activity() {
         try {
             val text = file.readText(Charsets.UTF_8)
             if (text.contains(POLYFILL_MARK)) return
-            val head = text.indexOf("<head", ignoreCase = true)
-            val at = if (head >= 0) text.indexOf('>', head) + 1 else 0
+            // The page has no <head>, so the script goes right after <html ...>;
+            // putting it before the doctype makes the browser drop it.
+            val htmlTag = text.indexOf("<html", ignoreCase = true)
+            val headTag = text.indexOf("<head", ignoreCase = true)
+            val at = when {
+                htmlTag >= 0 -> text.indexOf('>', htmlTag) + 1
+                headTag >= 0 -> text.indexOf('>', headTag) + 1
+                else -> 0
+            }
             val script = "<script>" + POLYFILL_JS + "</script>"
             val patched = text.substring(0, at) + script + text.substring(at)
             file.writeText(patched, Charsets.UTF_8)
