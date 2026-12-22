@@ -3,6 +3,8 @@ package com.mohmed.tuktuk
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -284,6 +286,7 @@ class MainActivity : Activity() {
                 entry = zin.nextEntry
             }
         }
+        shrinkBigImages(www)
         val index = File(www, "index.html")
         if (!index.isFile) throw IOException("no index")
         // Hash the file as it came from the server, before the polyfill is added,
@@ -375,6 +378,7 @@ class MainActivity : Activity() {
             return
         }
         old.deleteRecursively()
+        shrinkBigImages(www)
         prefs.edit().putString("indexHash", hash).putString("etags", fresh.toString()).apply()
         main.post { web.reload() }
     }
@@ -478,6 +482,35 @@ class MainActivity : Activity() {
             null
         } finally {
             try { conn?.disconnect() } catch (t: Throwable) { }
+        }
+    }
+
+    /**
+     * Some WebViews cannot decode very large WebP images. Any .webp over 400 KB
+     * is re-encoded once as a JPEG (max 1024 px wide) under the same file name;
+     * LocalServer serves it with the matching content type.
+     */
+    private fun shrinkBigImages(dir: File) {
+        try {
+            val files = dir.walkTopDown().filter { it.isFile && it.name.endsWith(".webp") && it.length() > 400_000 }.toList()
+            for (f in files) {
+                try {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(f.absolutePath, bounds)
+                    if (bounds.outWidth <= 0) continue
+                    var sample = 1
+                    while (bounds.outWidth / sample > 1024) sample *= 2
+                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                    val bmp: Bitmap = BitmapFactory.decodeFile(f.absolutePath, opts) ?: continue
+                    FileOutputStream(f).use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 85, out) }
+                    bmp.recycle()
+                    Log.i("KORNISH", "shrunk " + f.name + " -> " + f.length() + " bytes")
+                } catch (t: Throwable) {
+                    Log.w("KORNISH", "shrink failed for " + f.name + ": " + t.message)
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w("KORNISH", "shrink pass failed: " + t.message)
         }
     }
 

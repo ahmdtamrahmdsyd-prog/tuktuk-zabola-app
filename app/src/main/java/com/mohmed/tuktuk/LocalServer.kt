@@ -116,7 +116,7 @@ internal class LocalServer(private val root: File) {
             val length = end - start + 1
             val header = StringBuilder()
             header.append(if (partial) "HTTP/1.1 206 Partial Content\r\n" else "HTTP/1.1 200 OK\r\n")
-            header.append("Content-Type: ").append(mimeOf(file.name)).append("\r\n")
+            header.append("Content-Type: ").append(mimeOf(file.name, file)).append("\r\n")
             header.append("Content-Length: ").append(length).append("\r\n")
             header.append("Accept-Ranges: bytes\r\n")
             if (partial) header.append("Content-Range: bytes ").append(start).append('-').append(end).append('/').append(total).append("\r\n")
@@ -178,14 +178,27 @@ internal class LocalServer(private val root: File) {
         out.flush()
     }
 
-    private fun mimeOf(name: String): String {
+    // Big WebP files are downscaled to JPEG on disk (see MainActivity); the name
+    // stays the same, so the type has to follow the bytes that are really there.
+    private fun webpMime(file: File): String {
+        return try {
+            FileInputStream(file).use { fis ->
+                val b = ByteArray(3)
+                if (fis.read(b) == 3 && b[0] == 0xFF.toByte() && b[1] == 0xD8.toByte() && b[2] == 0xFF.toByte()) "image/jpeg" else "image/webp"
+            }
+        } catch (t: Throwable) {
+            "image/webp"
+        }
+    }
+
+    private fun mimeOf(name: String, file: File): String {
         val n = name.lowercase()
         return when {
             n.endsWith(".html") -> "text/html; charset=utf-8"
             n.endsWith(".js") -> "application/javascript; charset=utf-8"
             n.endsWith(".css") -> "text/css; charset=utf-8"
             n.endsWith(".json") -> "application/json; charset=utf-8"
-            n.endsWith(".webp") -> "image/webp"
+            n.endsWith(".webp") -> webpMime(file)
             n.endsWith(".png") -> "image/png"
             n.endsWith(".jpg") || n.endsWith(".jpeg") -> "image/jpeg"
             n.endsWith(".svg") -> "image/svg+xml"
