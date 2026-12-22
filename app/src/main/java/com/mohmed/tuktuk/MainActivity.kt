@@ -117,6 +117,7 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.i("KORNISH", "page finished: $url")
                 hideSystemBars()
+                if (prefs.getBoolean("pendingVerify", false)) verifyUpdate(view)
                 if (intent?.getBooleanExtra("autoplay", false) == true) {
                     view?.evaluateJavascript(AUTOPLAY_JS, null)
                 }
@@ -224,6 +225,55 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /**
+     * A build pulled from the server is only kept if the page comes up healthy.
+     * If the game cannot find its canvas or controls, the previous copy goes back.
+     */
+    private fun verifyUpdate(view: WebView?) {
+        main.postDelayed({
+            val check = "(function(){try{var c=document.querySelector('canvas');" +
+                "var u=document.querySelector('[data-key=\"up\"]')||document.getElementById('start');" +
+                "return (c&&u)?'ok':'bad'}catch(e){return 'bad'}})()"
+            try {
+                view?.evaluateJavascript(check) { res ->
+                    val ok = res != null && res.contains("ok")
+                    Log.i("KORNISH", "update health: " + res)
+                    if (ok) {
+                        prefs.edit().putBoolean("pendingVerify", false).apply()
+                        File(filesDir, "www.old").deleteRecursively()
+                    } else {
+                        rollbackUpdate("health check failed")
+                    }
+                }
+            } catch (t: Throwable) {
+                rollbackUpdate("health check threw " + t.message)
+            }
+        }, 9000)
+    }
+
+    private fun rollbackUpdate(reason: String) {
+        val old = File(filesDir, "www.old")
+        if (!old.isDirectory) {
+            Log.w("KORNISH", "rollback skipped, no previous copy: " + reason)
+            return
+        }
+        Log.w("KORNISH", "rollback to previous copy: " + reason)
+        val bad = File(filesDir, "www.bad")
+        bad.deleteRecursively()
+        if (www.renameTo(bad)) {
+            old.renameTo(www)
+            bad.deleteRecursively()
+        } else {
+            old.copyRecursively(www, true)
+            old.deleteRecursively()
+        }
+        prefs.edit()
+            .putBoolean("pendingVerify", false)
+            .putString("blockedHash", prefs.getString("lastRemoteHash", ""))
+            .apply()
+        main.post { web.reload() }
+    }
+
     private fun scheduleUpdate() {
         if (updating) return
         updating = true
@@ -327,6 +377,10 @@ class MainActivity : Activity() {
             if (cut > 0) etags[line.substring(0, cut)] = line.substring(cut + 1)
         }
 
+        if (hash == prefs.getString("blockedHash", "")) {
+            Log.w("KORNISH", "update: server build marked bad, staying on packaged copy")
+            return
+        }
         if (hash == prefs.getString("indexHash", "")) {
             // Nothing changed. If we never recorded the server's file tags, record
             // them now (headers only, no file bodies) so the next real update only
@@ -342,8 +396,7 @@ class MainActivity : Activity() {
             return
         }
 
-        val oldEngine = webViewMajor() < MIN_MODERN_WEBVIEW
-        Log.i("KORNISH", "webview major=" + webViewMajor() + " oldEngine=" + oldEngine)
+        Log.i("KORNISH", "update: server changed, syncing all files (webview major=" + webViewMajor() + ")")
 
         val tmp = File(filesDir, "www.new")
         tmp.deleteRecursively()
@@ -353,12 +406,6 @@ class MainActivity : Activity() {
             val dest = File(tmp, path)
             dest.parentFile?.mkdirs()
             val current = File(www, path)
-            if (oldEngine && (path.endsWith(".js") || path.endsWith(".html")) && current.isFile) {
-                // Old WebView: keep the packaged, down-levelled code and only take
-                // new images, audio and fonts from the server.
-                current.copyTo(dest, overwrite = true)
-                continue
-            }
             val tag = httpEtag(URL(REMOTE + path))
             if (tag != null && tag == etags[path] && current.isFile) {
                 current.copyTo(dest, overwrite = true)
@@ -384,9 +431,9 @@ class MainActivity : Activity() {
             old.renameTo(www)
             return
         }
-        old.deleteRecursively()
         shrinkBigImages(www)
-        prefs.edit().putString("indexHash", hash).putString("etags", fresh.toString()).apply()
+        prefs.edit().putString("indexHash", hash).putString("etags", fresh.toString())
+            .putString("lastRemoteHash", hash).putBoolean("pendingVerify", true).apply()
         main.post { web.reload() }
     }
 
