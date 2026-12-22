@@ -512,7 +512,11 @@ class MainActivity : Activity() {
             "if(!Object.fromEntries)d(Object,'fromEntries',function(e){var o={};for(var i=0;i<e.length;i++){o[e[i][0]]=e[i][1]}return o});" +
             "if(!Promise.allSettled)d(Promise,'allSettled',function(ps){return Promise.all(ps.map(function(p){return Promise.resolve(p).then(function(v){return{status:'fulfilled',value:v}},function(e){return{status:'rejected',reason:e}})}))});" +
             "if(!Promise.any)d(Promise,'any',function(ps){return new Promise(function(ok,no){var n=0,errs=[];if(!ps.length)no(new Error('AggregateError'));for(var i=0;i<ps.length;i++){(function(i){Promise.resolve(ps[i]).then(ok,function(e){errs[i]=e;if(++n===ps.length)no(new Error('AggregateError'))})})(i)}})});" +
-            "if(!Element.prototype.replaceChildren)d(Element.prototype,'replaceChildren',function(){while(this.firstChild)this.removeChild(this.firstChild);for(var i=0;i<arguments.length;i++){var n=arguments[i];this.appendChild(typeof n==='string'?document.createTextNode(n):n)}});" +
+            "var rc=function(){while(this.firstChild)this.removeChild(this.firstChild);for(var i=0;i<arguments.length;i++){var n=arguments[i];this.appendChild(typeof n==='string'?document.createTextNode(n):n)}};" +
+            "if(!Node.prototype.replaceChildren)d(Node.prototype,'replaceChildren',rc);" +
+            "if(!Element.prototype.replaceChildren)d(Element.prototype,'replaceChildren',rc);" +
+            "if(window.Document&&!Document.prototype.replaceChildren)d(Document.prototype,'replaceChildren',rc);" +
+            "if(window.DocumentFragment&&!DocumentFragment.prototype.replaceChildren)d(DocumentFragment.prototype,'replaceChildren',rc);" +
             "if(!Element.prototype.append)d(Element.prototype,'append',function(){for(var i=0;i<arguments.length;i++){var n=arguments[i];this.appendChild(typeof n==='string'?document.createTextNode(n):n)}});" +
             "if(!Element.prototype.prepend)d(Element.prototype,'prepend',function(){for(var i=arguments.length-1;i>=0;i--){var n=arguments[i];this.insertBefore(typeof n==='string'?document.createTextNode(n):n,this.firstChild)}});" +
             "if(typeof structuredClone==='undefined')d(window,'structuredClone',function(v){try{return JSON.parse(JSON.stringify(v))}catch(e){return v}});" +
