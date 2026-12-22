@@ -33,37 +33,32 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1280x720
           script: |
             adb shell dumpsys webviewupdate | grep -E "Current WebView package" > webview-version.txt || true
-            adb shell wm size >> webview-version.txt 2>&1
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb logcat -c
             adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez autoplay true
-            sleep 55
+            sleep 45
             adb exec-out screencap -p > shot-1-menu.png
+            sleep 30
+            adb exec-out screencap -p > shot-2-play.png
             sleep 20
-            adb exec-out screencap -p > shot-2-after-start.png
-            sleep 20
-            adb exec-out screencap -p > shot-3-play.png
-            sleep 15
-            adb exec-out screencap -p > shot-4-play2.png
+            adb exec-out screencap -p > shot-3-play2.png
             adb shell am force-stop com.mohmed.tuktuk
             sleep 3
             adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez autoplay true
-            sleep 55
+            sleep 60
             adb exec-out screencap -p > shot-5-reopen.png
-            sleep 20
+            sleep 25
             adb exec-out screencap -p > shot-6-reopen-play.png
             adb logcat -d > full-logcat.txt
-            grep -E "KORNISH|chromium|WebView" full-logcat.txt | tail -400 > logcat.txt || true
+            grep -E "KORNISH|chromium|WebView" full-logcat.txt | tail -500 > logcat.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: emulator-shots
           path: |
             shot-1-menu.png
-            shot-2-after-dialog.png
-            shot-3-story.png
-            shot-4-play.png
-            shot-4b-play.png
+            shot-2-play.png
+            shot-3-play2.png
             shot-5-reopen.png
             shot-6-reopen-play.png
             webview-version.txt

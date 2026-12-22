@@ -589,10 +589,13 @@ class MainActivity : Activity() {
             "window.addEventListener('error',function(e){console.log('KORNISH-ERR:'+e.message+' @'+(e.filename||'')+':'+e.lineno+':'+e.colno+' STACK:'+((e.error&&e.error.stack)||'').slice(0,700))});" +
             "window.addEventListener('unhandledrejection',function(e){var r=e.reason;console.log('KORNISH-REJ:'+(r&&(r.stack||r.message||r)))});" +
             "}catch(err){console.log('KORNISH-DIAGFAIL:'+err)}})();"
-        const val AUTOPLAY_JS = "(function(){var tries=0;var t=setInterval(function(){" +
-            "tries++;var el=document.querySelector('#start')||document.querySelector('button.primary');" +
-            "if(!el){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].innerText||'').indexOf('العب')>=0){el=bs[i];break}}}" +
-            "if(el){el.click();clearInterval(t);console.log('KORNISH-AUTOPLAY:clicked')}else if(tries>20){clearInterval(t);console.log('KORNISH-AUTOPLAY:notfound')}},1000)})();"
+        const val AUTOPLAY_JS = "(function(){var step=0;function byId(id){return document.getElementById(id)}" +
+            "function byText(t){var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].innerText||'').indexOf(t)>=0)return bs[i]}return null}" +
+            "var t=setInterval(function(){step++;" +
+            "if(step===2){var b=byId('start')||byText('العب');if(b)b.click();console.log('KORNISH-STEP:start')}" +
+            "if(step===7){var c=byText('كريزي')||byId('go');if(c)c.click();console.log('KORNISH-STEP:trip')}" +
+            "if(step>10&&step<40){var g=byId('pedal')||byText('بنزين');if(g)g.click()}" +
+            "if(step>=40){clearInterval(t);console.log('KORNISH-STEP:done')}},1000)})();"
         const val MIN_MODERN_WEBVIEW = 85
         const val POLYFILL_MARK = "__KORNISH_POLYFILL__"
         var POLYFILL_JS: String = ""
