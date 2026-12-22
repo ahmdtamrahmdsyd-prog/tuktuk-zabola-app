@@ -1,0 +1,55 @@
+name: prove-update
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download released APK (no rebuild)
+        run: |
+          curl -sL -o app.apk "https://github.com/ahmdtamrahmdsyd-prog/tuktuk-zabola-app/releases/download/v1.11/TUKTUK-ZABOLA.apk"
+          ls -la app.apk
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -skin 1280x720
+          script: |
+            adb shell dumpsys webviewupdate | grep -E "Current WebView package" > webview-version.txt || true
+            adb shell ping -c 2 -W 5 8.8.8.8 > netcheck.txt 2>&1 || true
+            adb install -r app.apk
+            adb logcat -c
+            adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez autoplay true
+            sleep 50
+            adb exec-out screencap -p > shot-1-first-open.png
+            adb shell am force-stop com.mohmed.tuktuk
+            sleep 4
+            adb shell am start -n com.mohmed.tuktuk/.MainActivity --ez autoplay true
+            sleep 55
+            adb exec-out screencap -p > shot-2-after-reopen.png
+            sleep 20
+            adb exec-out screencap -p > shot-3-after-reopen-2.png
+            adb logcat -d > full-logcat.txt
+            grep -E "KORNISH|webview major|http " full-logcat.txt | tail -400 > logcat.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prove-shots
+          path: |
+            shot-1-first-open.png
+            shot-2-after-reopen.png
+            shot-3-after-reopen-2.png
+            webview-version.txt
+            netcheck.txt
+            logcat.txt
