@@ -1,7 +1,7 @@
 app.js
 collection.css
-cover.webp
+cover.jpg
 game.css
 index.html
-menu-art.webp
+menu-art.png
 polyfills.js
