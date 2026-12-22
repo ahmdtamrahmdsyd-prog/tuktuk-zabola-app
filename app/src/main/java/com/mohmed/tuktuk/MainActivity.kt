@@ -384,7 +384,15 @@ class MainActivity : Activity() {
             Log.w("KORNISH", "update: server build marked bad, staying on packaged copy")
             return
         }
-        if (hash == prefs.getString("indexHash", "")) {
+        // A change to app.js alone would not move the index hash, so the two files
+        // that carry the game are also compared by their server tags.
+        val mainTags = StringBuilder()
+        for (name in arrayOf("index.html", "app.js")) {
+            val tag = httpEtag(URL(REMOTE + name)) ?: ""
+            mainTags.append(name).append('|').append(tag).append('\n')
+        }
+        val tagsSame = mainTags.toString() == prefs.getString("mainTags", "")
+        if (hash == prefs.getString("indexHash", "") && tagsSame) {
             // Nothing changed. If we never recorded the server's file tags, record
             // them now (headers only, no file bodies) so the next real update only
             // downloads the files that actually changed.
@@ -395,6 +403,7 @@ class MainActivity : Activity() {
                     primed.append(path).append('|').append(tag).append('\n')
                 }
                 if (primed.isNotEmpty()) prefs.edit().putString("etags", primed.toString()).apply()
+                prefs.edit().putString("mainTags", mainTags.toString()).apply()
             }
             return
         }
@@ -436,6 +445,7 @@ class MainActivity : Activity() {
         }
         shrinkBigImages(www)
         prefs.edit().putString("indexHash", hash).putString("etags", fresh.toString())
+            .putString("mainTags", mainTags.toString())
             .putString("lastRemoteHash", hash).putBoolean("pendingVerify", true).apply()
         main.post { web.reload() }
     }
